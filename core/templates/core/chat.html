@@ -1,0 +1,197 @@
+{% extends "core/base.html" %}
+{% block title %}Chat Assistant - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Chat Assistant{% endblock %}
+{% block page_sub %}Answers only from the verified database, with official links. Type or speak.{% endblock %}
+{% block content %}
+
+<div class="chat-shell">
+  <div class="chat-head">
+    <div class="avatar" aria-hidden="true">AI</div>
+    <div>
+      <div class="name">Opportunity Assistant</div>
+      <div class="status">Online &middot; verified data only<span class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></div>
+    </div>
+    <a class="call-assistant-btn chat-call-btn" href="{% url 'voice_call' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 1.9z"/></svg>
+      Call Assistant</a>
+  </div>
+
+  <form method="post" class="chips">{% csrf_token %}
+    <button type="submit" name="question" value="fully funded scholarships" class="chip">Fully funded scholarships</button>
+    <button type="submit" name="question" value="internships" class="chip">Internships</button>
+    <button type="submit" name="question" value="jobs in Pakistan" class="chip">Jobs in Pakistan</button>
+    <button type="submit" name="question" value="nearest deadlines" class="chip">Nearest deadlines</button>
+    <button type="submit" name="question" value="best matches for me" class="chip">Best matches for me</button>
+    <button type="submit" name="question" value="what is new today?" class="chip">What is new today?</button>
+    <button type="submit" name="question" value="deadlines this month" class="chip">Deadlines this month</button>
+    <button type="submit" name="question" value="how do I apply?" class="chip">How do I apply?</button>
+    <button type="submit" name="question" value="how many scholarships are there?" class="chip">How many scholarships are there?</button>
+  </form>
+
+  <div class="chat-history" id="chat-history">
+  {% for m in history %}
+    <div class="chat-turn{% if m.id == latest_id %} chat-latest{% endif %}"{% if m.id == latest_id %} id="latest-answer"{% endif %}>
+      <div class="bubble-user"><div class="bubble">{{ m.question }}</div></div>
+      <div class="bubble-bot">
+        <div class="avatar" aria-hidden="true">AI</div>
+        <div class="bubble chat-a" id="answer-{{ m.id }}">{{ m.answer|urlize|linebreaksbr }}</div>
+      </div>
+      <button type="button" class="speak-btn" data-target="answer-{{ m.id }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        Listen to answer</button>
+    </div>
+  {% empty %}
+    <div class="chat-empty"><svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true">
+  <circle cx="80" cy="56" r="40" fill="none" stroke="#bd8626" stroke-width="5" stroke-dasharray="8 9"/>
+  <path d="M80 24 L122 42 L80 60 L38 42 Z" fill="#064e3b"/>
+  <path d="M58 52v16c0 8 10 14 22 14s22-6 22-14V52L80 62z" fill="#0f766e"/>
+  <path d="M122 42v26" stroke="#bd8626" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="122" cy="74" r="5" fill="#bd8626"/>
+  <path d="M28 104q52-16 104 0" fill="none" stroke="#d9c49c" stroke-width="4" stroke-linecap="round"/>
+</svg>
+      <p style="font-size:16px;font-weight:700;color:var(--text)">Hello! Welcome to your Opportunity Assistant.</p>
+      <p>Type your first question below, tap an example question above,<br>
+      or press the microphone button and ask by voice.</p>
+    </div>
+  {% endfor %}
+  </div>
+
+  <form method="post" class="chat-composer" id="chat-form">{% csrf_token %}
+    <div class="composer-row">
+      <button type="button" id="mic-btn" class="icon-btn mic" title="Ask by voice" aria-label="Ask by voice">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+      </button>
+      <input id="question-input" name="question" autocomplete="off"
+             placeholder="Type your question... e.g. nearest deadlines / jobs in Pakistan"
+             aria-label="Your question">
+      <button type="submit" id="send-btn" class="send-btn" title="Send your question" aria-label="Send your question">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+        <span>Send</span>
+      </button>
+    </div>
+    <div class="composer-options">
+      <select id="voice-lang" aria-label="Voice language">
+        <option value="en-US">Voice: English</option>
+        <option value="ur-PK">Voice: Urdu (Pakistan)</option>
+      </select>
+      <div class="check-row">
+        <input type="checkbox" id="auto-speak">
+        <label for="auto-speak">Read answers aloud automatically</label>
+      </div>
+    </div>
+    <p id="voice-status" class="voice-status" role="status"></p>
+  </form>
+</div>
+
+<script>
+(function () {
+  var status = document.getElementById("voice-status");
+  var input = document.getElementById("question-input");
+  var form = document.getElementById("chat-form");
+  var micBtn = document.getElementById("mic-btn");
+  var micIcon = micBtn.innerHTML;
+  var langSel = document.getElementById("voice-lang");
+  var autoSpeak = document.getElementById("auto-speak");
+  var history = document.getElementById("chat-history");
+
+  // Remember the auto-speak choice between page loads.
+  try {
+    autoSpeak.checked = localStorage.getItem("oa-auto-speak") === "1";
+    langSel.value = localStorage.getItem("oa-voice-lang") || "en-US";
+  } catch (e) {}
+  autoSpeak.addEventListener("change", function () {
+    try { localStorage.setItem("oa-auto-speak", autoSpeak.checked ? "1" : "0"); } catch (e) {}
+  });
+  langSel.addEventListener("change", function () {
+    try { localStorage.setItem("oa-voice-lang", langSel.value); } catch (e) {}
+  });
+
+  function cleanForSpeech(text) {
+    return text.replace(/https?:\/\/\S+/g, " official link is given on the page ")
+               .replace(/\s+/g, " ").trim();
+  }
+  function speak(text) {
+    if (!("speechSynthesis" in window)) {
+      status.textContent = "Speech is not supported in this browser. Please use Chrome or Edge.";
+      return;
+    }
+    window.speechSynthesis.cancel();
+    var utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
+    utter.lang = langSel.value;
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  }
+
+  // Speaker buttons: read that answer aloud.
+  document.querySelectorAll(".speak-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.getAttribute("data-target"));
+      if (el) { speak(el.innerText); }
+    });
+  });
+
+  // Keep the newest answer in view inside the chat panel, and
+  // optionally read it aloud.
+  if (history) { history.scrollTop = history.scrollHeight; }
+  var latest = document.getElementById("latest-answer");
+  if (latest) {
+    latest.scrollIntoView({behavior: "smooth", block: "center"});
+    if (autoSpeak.checked) {
+      var ans = latest.querySelector(".chat-a");
+      if (ans) { speak(ans.innerText); }
+    }
+  }
+  input.focus();
+
+  // Microphone: speech-to-text fills the box and sends the question.
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    micBtn.disabled = true;
+    status.textContent = "Voice input is not supported in this browser. " +
+      "Please open Chrome or Edge to ask by voice. Typing your question works here too.";
+    return;
+  }
+  var recognition = new Recognition();
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  var listening = false;
+
+  micBtn.addEventListener("click", function () {
+    if (listening) { recognition.stop(); return; }
+    recognition.lang = langSel.value;
+    try { recognition.start(); } catch (e) { /* already started */ }
+  });
+  recognition.onstart = function () {
+    listening = true;
+    micBtn.classList.add("listening");
+    status.textContent = "Listening... please speak now, for example: nearest deadlines " +
+      "(press again to stop)";
+  };
+  recognition.onresult = function (event) {
+    var transcript = event.results[0][0].transcript;
+    input.value = transcript;
+    status.textContent = "You said: " + transcript + " - getting your answer...";
+    form.submit();
+  };
+  recognition.onerror = function (event) {
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.innerHTML = micIcon;
+    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      status.textContent = "Microphone permission was not granted. Click the microphone/lock " +
+        "icon in the browser address bar, choose Allow, then try again.";
+    } else if (event.error === "no-speech") {
+      status.textContent = "No voice was heard. Please speak closer to the microphone and try again.";
+    } else {
+      status.textContent = "Voice error (" + event.error + "). " +
+        "You can also type your question and press Send.";
+    }
+  };
+  recognition.onend = function () {
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.innerHTML = micIcon;
+  };
+})();
+</script>
+{% endblock %}

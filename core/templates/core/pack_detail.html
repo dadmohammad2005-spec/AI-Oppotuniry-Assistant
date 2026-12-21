@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% block title %}Application Pack - {{ opp.title }}{% endblock %}
+{% block page_title %}Application Pack{% endblock %}
+{% block page_sub %}Preparation only - you review everything and press the final Submit yourself on the official website.{% endblock %}
+{% block content %}
+
+<div class="hero">
+  <h1>{{ opp.title }}</h1>
+  <p>{{ opp.organisation }} &middot; {{ opp.country }} &middot;
+     {{ opp.get_funding_type_display }} &middot;
+     Deadline: {{ opp.deadline|default:"Not stated on official page" }} &middot;
+     Match: {{ built.score }}%</p>
+  <p style="margin-top:14px">
+    <a class="btn submit-big" href="{% url 'apply_flow' opp.pk %}">Prepare &amp; Submit</a>
+    <a class="btn btn-light" href="{{ opp.official_link }}" target="_blank" rel="noopener">Open official page</a>
+    <a class="btn btn-light" href="{% url 'pack_download' pack.pk %}">Download pack (.txt)</a>
+    <a class="btn btn-light" href="{% url 'applications' %}">My Applications</a>
+  </p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">1. Eligibility checklist</h2>
+  <ul class="checklist">
+    {% for label, status, detail in built.checklist %}
+    <li class="check-{{ status }}">
+      <span class="check-mark">{% if status == "met" %}OK{% elif status == "missing" %}Missing{% else %}Check{% endif %}</span>
+      <div><b>{{ label }}</b><br><span class="muted">{{ detail }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">2. Required documents</h2>
+  <ul class="reasons">
+    {% for doc in built.documents %}<li>{{ doc }}</li>{% endfor %}
+  </ul>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">3. How to apply - step by step</h2>
+  <ol class="steps">
+    {% for step in built.steps %}<li>{{ step|urlize }}</li>{% endfor %}
+  </ol>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">4. Cover letter draft</h2>
+  <p class="muted">This is a draft generated from your profile. Read it,
+  rewrite it in your own words, and remove anything that is not true
+  before using it.</p>
+  <form method="post">{% csrf_token %}
+    <label for="cover-letter">Cover letter (editable)</label>
+    <textarea id="cover-letter" name="cover_letter" rows="16">{{ pack.cover_letter }}</textarea>
+    <div class="toolbar">
+      <button type="submit">Save cover letter</button>
+      <button type="submit" name="regenerate" value="1" class="btn-ghost">Regenerate whole pack</button>
+    </div>
+  </form>
+</div>
+
+<div class="info-banner danger-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+  <div><b>Consent rule:</b> your CNIC and passport will never be uploaded
+  automatically. Before every application you will be asked for separate
+  permission, showing the organisation, official website and purpose.
+  You always press the final Submit yourself. Never pay anyone for a
+  scholarship, internship or job.</div>
+</div>
+{% endblock %}

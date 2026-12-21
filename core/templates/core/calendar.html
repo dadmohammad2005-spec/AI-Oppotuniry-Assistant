@@ -1,0 +1,67 @@
+{% extends "core/base.html" %}
+{% block title %}Deadline Calendar - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Deadline Calendar{% endblock %}
+{% block page_sub %}Verified opportunities grouped by deadline month. Apply early - never wait for the last day.{% endblock %}
+{% block content %}
+
+<form method="get" class="card filter-bar" style="grid-template-columns:1fr auto auto">
+  <div>
+    <label for="c-kind">Type</label>
+    <select id="c-kind" name="kind"><option value="">All types</option>
+      {% for value,label in kinds %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit">Filter</button>
+  <a class="btn btn-ghost" href="{% url 'deadline_calendar' %}">Reset</a>
+</form>
+
+{% for month, opps in months.items %}
+<h2 class="month-heading">{{ month }}</h2>
+{% for opp in opps %}
+<div class="deadline-row">
+  <div class="grow">
+    <div class="badges">
+      <span class="badge {{ opp.funding_type }}">{{ opp.get_funding_type_display }}</span>
+      <span class="badge">{{ opp.get_kind_display }}</span>
+      {% if opp.days_left <= 7 %}<span class="pill-days urgent">{{ opp.days_left }} days left</span>
+      {% elif opp.days_left <= 30 %}<span class="pill-days soon">{{ opp.days_left }} days left</span>
+      {% else %}<span class="pill-days ok">{{ opp.days_left }} days left</span>{% endif %}
+    </div>
+    <div class="opp-title"><a href="{% url 'opportunity_detail' opp.pk %}">{{ opp.title }}</a></div>
+    <div class="opp-meta">{{ opp.organisation }} &middot; {{ opp.country }} &middot; Deadline: <b>{{ opp.deadline }}</b></div>
+  </div>
+  <div class="match" title="Match score for your profile">
+    <div class="match-bar"><div class="match-fill" style="width:{{ opp.score }}%"></div></div>
+    <span class="match-num">{{ opp.score }}% match</span>
+  </div>
+</div>
+{% endfor %}
+{% empty %}
+<div class="empty"><svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true">
+  <circle cx="80" cy="56" r="40" fill="none" stroke="#bd8626" stroke-width="5" stroke-dasharray="8 9"/>
+  <path d="M80 24 L122 42 L80 60 L38 42 Z" fill="#064e3b"/>
+  <path d="M58 52v16c0 8 10 14 22 14s22-6 22-14V52L80 62z" fill="#0f766e"/>
+  <path d="M122 42v26" stroke="#bd8626" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="122" cy="74" r="5" fill="#bd8626"/>
+  <path d="M28 104q52-16 104 0" fill="none" stroke="#d9c49c" stroke-width="4" stroke-linecap="round"/>
+</svg><div class="empty-title">No upcoming deadlines</div>
+  There are no verified opportunities with a future deadline for this filter.</div>
+{% endfor %}
+
+{% if no_deadline %}
+<h2 class="month-heading">No deadline stated</h2>
+{% for opp in no_deadline %}
+<div class="deadline-row">
+  <div class="grow">
+    <div class="badges">
+      <span class="badge {{ opp.funding_type }}">{{ opp.get_funding_type_display }}</span>
+      <span class="badge">{{ opp.get_kind_display }}</span>
+      <span class="pill-days soon">Apply soon</span>
+    </div>
+    <div class="opp-title"><a href="{% url 'opportunity_detail' opp.pk %}">{{ opp.title }}</a></div>
+    <div class="opp-meta">{{ opp.organisation }} &middot; {{ opp.country }} &middot; Deadline not stated on the official page</div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

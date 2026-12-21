@@ -1,0 +1,463 @@
+{% extends "core/base.html" %}
+{% block title %}Voice Call - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Voice Call{% endblock %}
+{% block page_sub %}Talk to your assistant by voice. Speak your problem, hear the answer.{% endblock %}
+{% block content %}
+
+<div class="call-shell">
+  <div class="call-stage">
+    <div class="call-avatar-wrap" id="call-avatar-wrap">
+      <span class="call-ring ring-1"></span>
+      <span class="call-ring ring-2"></span>
+      <span class="call-ring ring-3"></span>
+      <div class="call-avatar" aria-hidden="true">AI</div>
+    </div>
+    <div class="call-name">Opportunity Assistant</div>
+    <div class="wave call-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="call-status" id="call-status" role="status">Ready to call</div>
+    <div class="call-you-said" id="you-said" aria-live="polite">You said: &mdash;</div>
+    <div class="call-timer" id="call-timer">00:00</div>
+
+    <div class="call-controls">
+      <button type="button" id="mute-btn" class="call-control-btn" disabled
+              aria-label="Mute microphone" title="Mute / unmute microphone">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+        <span id="mute-label">Mute</span>
+      </button>
+      <button type="button" id="call-btn" class="call-start-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 1.9z"/></svg>
+        <span id="call-btn-label">Start Call</span>
+      </button>
+      <button type="button" id="ptt-btn" class="call-control-btn" disabled
+              aria-label="Tap to speak" title="Tap, then speak your question">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+        <span id="ptt-label">Tap to speak</span>
+      </button>
+      <select id="call-lang" class="call-lang" aria-label="Voice language">
+        <option value="ur-PK" selected>Urdu (Pakistan)</option>
+        <option value="en-US">English</option>
+      </select>
+    </div>
+    <p class="call-hint">Press <b>Start Call</b>, allow the microphone, wait for
+      <b>&ldquo;Listening&rdquo;</b>, then speak. The assistant stays silent while
+      you speak and answers only your question. If it does not hear you, press
+      <b>Tap to speak</b> and ask again. Examples (on screen only, never spoken):
+      &ldquo;nearest deadlines&rdquo;, &ldquo;jobs in Pakistan&rdquo;,
+      &ldquo;scholarship ke liye apply kaise karoon?&rdquo;.
+      Please use <b>Chrome</b> or <b>Edge</b> for voice calling.</p>
+  </div>
+
+  <div class="call-transcript-panel">
+    <div class="call-transcript-head">Call transcript</div>
+    <div class="call-transcript" id="call-transcript">
+      <div class="call-empty">Your conversation will appear here, with official links you can open.</div>
+    </div>
+    <form id="call-type-form" class="call-type-form">
+      <input id="call-type-input" autocomplete="off"
+             placeholder="Or type your question here during the call..."
+             aria-label="Type your question">
+      <button type="submit" class="send-btn"><span>Send</span></button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var statusEl = document.getElementById("call-status");
+  var youSaidEl = document.getElementById("you-said");
+  var timerEl = document.getElementById("call-timer");
+  var callBtn = document.getElementById("call-btn");
+  var callBtnLabel = document.getElementById("call-btn-label");
+  var muteBtn = document.getElementById("mute-btn");
+  var muteLabel = document.getElementById("mute-label");
+  var pttBtn = document.getElementById("ptt-btn");
+  var pttLabel = document.getElementById("ptt-label");
+  var langSel = document.getElementById("call-lang");
+  var transcriptEl = document.getElementById("call-transcript");
+  var avatarWrap = document.getElementById("call-avatar-wrap");
+  var typeForm = document.getElementById("call-type-form");
+  var typeInput = document.getElementById("call-type-input");
+
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var GREETING = "Hello, I am listening. Please ask your question.";
+  var RESUME_DELAY_MS = 600;      // silence after TTS ends, before mic reopens
+  var ECHO_WINDOW_MS = 20000;     // ignore own voice heard in this window
+
+  // Call state machine. The microphone may ONLY run while `listening`
+  // is possible: in call, not muted, not thinking, not speaking.
+  // (Old bug: recognition restarted while the answer was being fetched,
+  //  so the mic heard the assistant's own TTS and re-asked it in a loop.)
+  var inCall = false, muted = false;
+  var thinking = false, speaking = false, recognitionActive = false;
+  var recognition = null, timerId = null, seconds = 0;
+  var resumeTimer = null, resumeAfter = 0;
+  var lastSpokenText = "", lastSpokenAt = 0, greetingSpoken = false;
+  var heardNothingCount = 0, questionInFlight = false;
+
+  // Default to Urdu: the student speaks Urdu / Roman Urdu.
+  try { langSel.value = localStorage.getItem("oa-call-lang-v2") || "ur-PK"; }
+  catch (e) { langSel.value = "ur-PK"; }
+  langSel.addEventListener("change", function () {
+    try { localStorage.setItem("oa-call-lang-v2", langSel.value); } catch (e) {}
+    if (inCall && !speaking && !thinking) { stopRecognition(); scheduleListening(250); }
+  });
+
+  function setStatus(text, mode) {
+    statusEl.textContent = text;
+    avatarWrap.className = "call-avatar-wrap" + (mode ? " " + mode : "");
+  }
+  function setYouSaid(text) {
+    youSaidEl.textContent = "You said: " + (text || "—");
+  }
+  function csrfToken() {
+    var match = document.cookie.match(/csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  function addTurn(who, text) {
+    var empty = transcriptEl.querySelector(".call-empty");
+    if (empty) { empty.remove(); }
+    var row = document.createElement("div");
+    row.className = "call-turn " + who;
+    var label = document.createElement("div");
+    label.className = "call-turn-label";
+    label.textContent = who === "you" ? "You" : "Assistant";
+    var body = document.createElement("div");
+    body.className = "call-turn-body";
+    text.split(/(https?:\/\/\S+)/g).forEach(function (part) {
+      if (/^https?:\/\//.test(part)) {
+        var a = document.createElement("a");
+        a.href = part; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = part;
+        body.appendChild(a);
+      } else {
+        body.appendChild(document.createTextNode(part));
+      }
+    });
+    row.appendChild(label); row.appendChild(body);
+    transcriptEl.appendChild(row);
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
+
+  // ---- echo / noise guards -------------------------------------------------
+  function normalize(text) {
+    return (text || "").toLowerCase()
+      .replace(/https?:\/\/\S+/g, " ")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function isEchoOfAssistant(transcript) {
+    // True when the mic almost certainly heard the assistant itself:
+    // the heard words largely overlap the greeting / last spoken answer.
+    var heard = normalize(transcript);
+    if (!heard) { return true; }
+    var candidates = [normalize(GREETING), normalize(lastSpokenText)];
+    for (var c = 0; c < candidates.length; c++) {
+      var spoken = candidates[c];
+      if (!spoken) { continue; }
+      if (spoken.indexOf(heard) !== -1 && heard.split(" ").length >= 3) {
+        return true;
+      }
+      var heardWords = heard.split(" ");
+      if (heardWords.length < 3) { continue; }
+      var spokenSet = {};
+      spoken.split(" ").forEach(function (w) { spokenSet[w] = true; });
+      var overlap = heardWords.filter(function (w) { return spokenSet[w]; }).length;
+      if (overlap / heardWords.length >= 0.6) { return true; }
+    }
+    return false;
+  }
+  var FILLER = {"uh": 1, "um": 1, "hmm": 1, "ah": 1, "oh": 1, "acha": 1,
+                "theek": 1, "ok": 1, "okay": 1, "ji": 1, "han": 1, "haan": 1};
+  var KEYWORDS = ["scholarship", "job", "jobs", "internship", "deadline",
+                  "apply", "pakistan", "document", "documents", "notification",
+                  "اسکالرشپ", "نوکری", "جاب", "ڈیڈ", "درخواست"];
+  function isNoise(transcript) {
+    var heard = normalize(transcript);
+    if (heard.length < 2) { return true; }
+    var words = heard.split(" ");
+    if (words.length === 1 && FILLER[words[0]]) { return true; }
+    if (words.length === 1 &&
+        KEYWORDS.indexOf(words[0]) === -1 && words[0].length < 4) { return true; }
+    return false;
+  }
+
+  // ---- speaking (mic is ALWAYS off first) ----------------------------------
+  function cleanForSpeech(text) {
+    return (text || "").replace(/https?:\/\/\S+/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function shortenForSpeech(text) {
+    // Spoken reply stays short; full text + links stay in the transcript.
+    var clean = cleanForSpeech(text);
+    var sentences = clean.match(/[^.!?]+[.!?]+/g) || [clean];
+    var spoken = sentences.slice(0, 3).join(" ").trim();
+    if (spoken.length > 320) { spoken = spoken.slice(0, 320).trim() + "..."; }
+    return spoken;
+  }
+  function speak(text, done) {
+    stopRecognition();                 // pause-before-speak: mic off first
+    if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+    if (!("speechSynthesis" in window)) {
+      speaking = false;
+      if (done) { done(); }
+      return;
+    }
+    speaking = true;
+    lastSpokenText = text;
+    setStatus("Speaking... (microphone is off)", "speaking");
+    window.speechSynthesis.cancel();
+    var utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
+    utter.lang = langSel.value === "ur-PK" ? "en-US" : langSel.value;
+    utter.rate = 0.95;
+    var finished = false;
+    function finish() {
+      if (finished) { return; }
+      finished = true;
+      speaking = false;
+      lastSpokenAt = Date.now();
+      resumeAfter = Date.now() + RESUME_DELAY_MS;
+      if (done) { done(); }
+      else { scheduleListening(RESUME_DELAY_MS); }
+    }
+    utter.onend = finish;
+    utter.onerror = finish;
+    window.speechSynthesis.speak(utter);
+    // Safety net: some browsers never fire onend for long text.
+    setTimeout(function () {
+      if (speaking && !window.speechSynthesis.speaking) { finish(); }
+    }, Math.max(4000, cleanForSpeech(text).length * 110));
+  }
+
+  // ---- listening ------------------------------------------------------------
+  function canListen() {
+    return inCall && !muted && !speaking && !thinking && !questionInFlight &&
+           recognition && !recognitionActive && Date.now() >= resumeAfter;
+  }
+  function startListening() {
+    if (!canListen()) { return; }
+    recognition.lang = langSel.value;
+    try { recognition.start(); } catch (e) { /* already started */ }
+  }
+  function scheduleListening(delay) {
+    if (resumeTimer) { clearTimeout(resumeTimer); }
+    resumeTimer = setTimeout(function () {
+      resumeTimer = null;
+      startListening();
+    }, delay || RESUME_DELAY_MS);
+  }
+  function stopRecognition() {
+    if (recognition && recognitionActive) {
+      try { recognition.abort(); } catch (e) { try { recognition.stop(); } catch (e2) {} }
+    }
+  }
+
+  function askAgain() {
+    var msg = "Sorry, I did not hear that clearly. Please say it again.";
+    addTurn("assistant", msg);
+    speak(msg);
+  }
+
+  function ask(question) {
+    if (questionInFlight) { return; }
+    questionInFlight = true;
+    thinking = true;
+    stopRecognition();
+    addTurn("you", question);
+    setYouSaid(question);
+    setStatus("Thinking...", "thinking");
+    fetch("{% url 'chat_api' %}", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": csrfToken()},
+      body: JSON.stringify({question: question})
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      thinking = false;
+      questionInFlight = false;
+      var answer = data.answer || "Sorry, I could not get an answer. Please ask again.";
+      addTurn("assistant", answer);
+      if (inCall) { speak(data.spoken || shortenForSpeech(answer)); }
+    }).catch(function () {
+      thinking = false;
+      questionInFlight = false;
+      var msg = "Sorry, the connection failed. Please check that the server is running and ask again.";
+      addTurn("assistant", msg);
+      if (inCall) { speak(msg); }
+    });
+  }
+
+  function buildRecognition() {
+    recognition = new Recognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = function () {
+      recognitionActive = true;
+      pttLabel.textContent = "Listening... tap to stop";
+      setStatus("Listening... speak now", "listening");
+    };
+    recognition.onresult = function (event) {
+      if (speaking || thinking || questionInFlight) { return; }  // own voice
+      var interim = "", finalText = "", confidence = null;
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var alt = event.results[i][0];
+        if (event.results[i].isFinal) {
+          finalText += alt.transcript;
+          confidence = alt.confidence;
+        } else { interim += alt.transcript; }
+      }
+      if (interim.trim()) {
+        setYouSaid(interim.trim());
+        setStatus("Listening... speak now", "listening");
+      }
+      var heard = finalText.trim();
+      if (!heard) { return; }
+      setYouSaid(heard);
+      heardNothingCount = 0;
+      // Echo guard: never answer the assistant's own greeting/answer.
+      if (Date.now() - lastSpokenAt < ECHO_WINDOW_MS && isEchoOfAssistant(heard)) {
+        scheduleListening(RESUME_DELAY_MS);
+        return;
+      }
+      if (isNoise(heard)) { scheduleListening(400); return; }
+      // Chrome sometimes reports confidence 0 = unknown; only a real
+      // low score means "unclear", then ask him to repeat (no guessing).
+      if (confidence !== null && confidence > 0 && confidence < 0.45) {
+        askAgain();
+        return;
+      }
+      ask(heard);
+    };
+    recognition.onerror = function (event) {
+      recognitionActive = false;
+      if (!inCall || speaking || thinking) { return; }
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setStatus("Microphone permission was not granted. Click the microphone/lock icon in the address bar, choose Allow, then press Start Call again.", "");
+        endCall(true);
+      } else if (event.error === "no-speech") {
+        heardNothingCount += 1;
+        if (heardNothingCount >= 3) {
+          setStatus("I cannot hear you. Check your microphone, or press Tap to speak and ask your question.", "listening");
+          heardNothingCount = 0;
+        } else {
+          setStatus("Listening... I did not hear anything yet, please speak.", "listening");
+        }
+        scheduleListening(600);
+      } else if (event.error === "aborted") {
+        /* we stopped it ourselves (pause-before-speak) */
+      } else {
+        setStatus("Voice error (" + event.error + "). Press Tap to speak to try again.", "listening");
+        scheduleListening(1000);
+      }
+    };
+    recognition.onend = function () {
+      recognitionActive = false;
+      pttLabel.textContent = "Tap to speak";
+      // Resume ONLY when truly idle: never while thinking/speaking.
+      if (inCall && !muted && !speaking && !thinking && !questionInFlight) {
+        scheduleListening(Math.max(350, resumeAfter - Date.now()));
+      }
+    };
+  }
+
+  function tick() {
+    seconds += 1;
+    var m = String(Math.floor(seconds / 60)).padStart(2, "0");
+    var s = String(seconds % 60).padStart(2, "0");
+    timerEl.textContent = m + ":" + s;
+  }
+  function startCall() {
+    if (!Recognition) {
+      setStatus("Voice calling is not supported in this browser. Please open Chrome or Edge, allow the microphone, and try again. You can also type your question below.", "");
+      return;
+    }
+    if (!("speechSynthesis" in window)) {
+      setStatus("Voice answers are not supported in this browser. Please use Chrome or Edge.", "");
+      return;
+    }
+    buildRecognition();
+    inCall = true; muted = false; thinking = false; speaking = false;
+    questionInFlight = false; greetingSpoken = false; heardNothingCount = 0;
+    seconds = 0;
+    timerEl.textContent = "00:00";
+    setYouSaid("");
+    timerId = setInterval(tick, 1000);
+    callBtn.classList.add("in-call");
+    callBtnLabel.textContent = "End Call";
+    muteBtn.disabled = false;
+    pttBtn.disabled = false;
+    muteLabel.textContent = "Mute";
+    window.oaInCall = true;   // silence notification voice during the call
+    setStatus("Connecting...", "thinking");
+    // One short greeting, spoken once. Examples are never spoken.
+    greetingSpoken = true;
+    addTurn("assistant", GREETING);
+    speak(GREETING);
+  }
+  function endCall(keepStatus) {
+    inCall = false; muted = false; speaking = false; thinking = false;
+    questionInFlight = false;
+    window.oaInCall = false;
+    if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+    stopRecognition();
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    callBtn.classList.remove("in-call");
+    callBtnLabel.textContent = "Start Call";
+    muteBtn.disabled = true;
+    pttBtn.disabled = true;
+    pttLabel.textContent = "Tap to speak";
+    muteBtn.classList.remove("muted");
+    muteLabel.textContent = "Mute";
+    if (!keepStatus) { setStatus("Call ended. Press Start Call to talk again.", ""); }
+  }
+  callBtn.addEventListener("click", function () {
+    if (inCall) { endCall(false); } else { startCall(); }
+  });
+  muteBtn.addEventListener("click", function () {
+    if (!inCall) { return; }
+    muted = !muted;
+    muteBtn.classList.toggle("muted", muted);
+    muteLabel.textContent = muted ? "Unmute" : "Mute";
+    if (muted) {
+      stopRecognition();
+      setStatus("Microphone muted. Press Unmute to speak.", "");
+    } else {
+      scheduleListening(250);
+    }
+  });
+  // Push-to-talk fallback: tap interrupts the assistant and listens at once;
+  // tap again while listening stops the microphone.
+  pttBtn.addEventListener("click", function () {
+    if (!inCall) { return; }
+    if (recognitionActive) {
+      stopRecognition();
+      setStatus("Microphone stopped. Press Tap to speak when you are ready.", "");
+      return;
+    }
+    muted = false;
+    muteBtn.classList.remove("muted");
+    muteLabel.textContent = "Mute";
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      speaking = false;
+      lastSpokenAt = Date.now();
+    }
+    thinking = false;
+    resumeAfter = 0;
+    setYouSaid("");
+    startListening();
+  });
+  typeForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var q = typeInput.value.trim();
+    if (!q) { return; }
+    typeInput.value = "";
+    stopRecognition();
+    ask(q);
+  });
+  if (!Recognition) {
+    setStatus("Voice calling needs Chrome or Edge. You can still type your question below.", "");
+  }
+})();
+</script>
+{% endblock %}

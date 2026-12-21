@@ -1,0 +1,133 @@
+{% extends "core/base.html" %}
+{% block title %}Prepare &amp; Submit - {{ opp.title }}{% endblock %}
+{% block page_title %}Prepare &amp; Submit{% endblock %}
+{% block page_sub %}Check everything, tick consent, press Submit - done{% endblock %}
+{% block content %}
+
+<div class="hero">
+  <h1>{{ opp.title }}</h1>
+  <p>{{ opp.organisation }} &middot; {{ opp.country }} &middot;
+     {{ opp.get_kind_display }} &middot; {{ opp.get_funding_type_display }} &middot;
+     Deadline: {{ opp.deadline|default:"Not stated on official page" }} &middot;
+     Match: {{ built.score }}%</p>
+</div>
+
+{% if already_submitted %}
+<div class="info-banner">
+  <div><b>Already submitted</b> on {{ application.submitted_at|date:"d F Y, h:i A" }}.
+  Duplicate submission is blocked.
+  <a href="{% url 'apply_success' application.pk %}">View submission and download pack</a>.</div>
+</div>
+{% endif %}
+
+<form method="post" class="apply-form">{% csrf_token %}
+
+<div class="card">
+  <h2 style="margin-top:0">Step 1 - Your profile ({{ profile_percent }}% complete)</h2>
+  {% if profile_missing %}
+  <p class="muted">Missing profile fields: <b>{{ profile_missing|join:", " }}</b>.
+  <a href="{% url 'profile_edit' %}">Complete your profile</a> for a stronger application.</p>
+  {% else %}<p class="muted">Your profile is complete.</p>{% endif %}
+  <ul class="checklist">
+    {% for label, status, detail in built.checklist %}
+    <li class="check-{{ status }}">
+      <span class="check-mark">{% if status == "met" %}OK{% elif status == "missing" %}Missing{% else %}Check{% endif %}</span>
+      <div><b>{{ label }}</b><br><span class="muted">{{ detail }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Step 2 - Documents</h2>
+  <h3>Required documents</h3>
+  <ul class="doc-check-list">
+  {% for row in required_rows %}
+    <li>
+      {% if row.doc %}<span class="badge verified">Uploaded</span>
+      {% else %}<span class="badge missing-badge">Missing</span>{% endif %}
+      <b>{{ row.label }}</b>
+      {% if row.restricted %}<span class="badge restricted">RESTRICTED</span>{% endif %}
+      {% if not row.doc %}- <a href="{% url 'documents' %}?slot={{ row.key }}#upload">Upload now</a>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% if recommended_rows %}
+  <h3>Recommended documents</h3>
+  <ul class="doc-check-list">
+  {% for row in recommended_rows %}
+    <li>
+      {% if row.doc %}<span class="badge verified">Uploaded</span>
+      {% else %}<span class="badge">Not uploaded</span>{% endif %}
+      <b>{{ row.label }}</b>
+      {% if row.restricted %}<span class="badge restricted">RESTRICTED</span>{% endif %}
+      {% if not row.doc %}- <a href="{% url 'documents' %}?slot={{ row.key }}#upload">Upload</a>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+
+  <h3>Include these documents in my submission pack</h3>
+  {% if all_docs %}
+  <div class="include-list">
+  {% for doc in all_docs %}
+    <label class="include-row">
+      <input type="checkbox" name="include_document" value="{{ doc.pk }}"
+        {% if selected_ids %}{% if doc.pk|stringformat:"s" in selected_ids %}checked{% endif %}
+        {% elif doc.sensitivity != "restricted" %}checked{% endif %}>
+      <span><b>{{ doc.get_doc_type_display }}</b> - {{ doc.name }}
+      {% if doc.sensitivity == "restricted" %}<span class="badge restricted">RESTRICTED</span>{% endif %}</span>
+    </label>
+  {% endfor %}
+  </div>
+  <p class="muted">Restricted documents (CNIC / passport) are unticked by default.
+  Tick one only if this institution really needs it, then tick the consent box in Step 4.</p>
+  {% else %}
+  <p class="muted">No documents in your vault yet.
+  <a href="{% url 'documents' %}">Upload your documents first</a>.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Step 3 - Cover letter</h2>
+  <p class="muted">Prepared from your profile. Read it, rewrite in your own words,
+  and remove anything that is not true before submitting.</p>
+  <label for="cover-letter">Cover letter (editable)</label>
+  <textarea id="cover-letter" name="cover_letter" rows="16">{{ cover_letter }}</textarea>
+</div>
+
+<div class="card consent-card">
+  <h2 style="margin-top:0">Step 4 - Consent and Submit</h2>
+  <label class="include-row consent-row">
+    <input type="checkbox" name="restricted_consent" value="yes">
+    <span>I give permission to include my <b>CNIC / passport</b> in this
+    submission pack <b>only for {{ opp.organisation }}</b> and only for the
+    official website <b>{{ opp.official_link }}</b>. I understand it will
+    never be uploaded anywhere automatically, and I will upload it myself
+    on the official website if required.</span>
+  </label>
+  <p class="muted">Tick this box only if you selected a restricted document above.
+  It is unticked by default, every time, for every opportunity.</p>
+
+  <div class="info-banner" style="margin:16px 0">
+    <div><b>How Submit works:</b> pressing Submit records your application here,
+    builds your complete downloadable pack, and then gives you the official
+    website button. External portals need your own account and your final
+    click, so no honest system can silently submit there for you.
+    Never pay anyone for a scholarship, internship or job.</div>
+  </div>
+
+  {% if missing_required %}
+  <p class="field-error"><b>Before you can submit, upload:</b> {{ missing_required|join:", " }}
+  (use the Upload links in Step 2).</p>
+  {% endif %}
+  <button type="submit" class="btn btn-block submit-big" {% if already_submitted %}disabled{% endif %}>
+    {% if already_submitted %}Already Submitted{% else %}Submit Application{% endif %}
+  </button>
+  <p style="text-align:center;margin-top:12px">
+    <a href="{{ opp.official_link }}" target="_blank" rel="noopener">Open official page</a>
+    &middot; <a href="{% url 'opportunity_detail' opp.pk %}">Back to opportunity</a>
+  </p>
+</div>
+</form>
+{% endblock %}

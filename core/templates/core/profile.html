@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}My Profile - AI Opportunity Assistant{% endblock %}
+{% block page_title %}My student profile{% endblock %}
+{% block page_sub %}This profile powers your match scores and alerts{% endblock %}
+{% block content %}
+<div class="card profile-meter" style="max-width:720px">
+  <div class="meter-head">
+    <div>
+      <div class="meter-title">Document completeness: {{ doc_completeness }}%</div>
+      <p class="muted" style="margin:4px 0 0">{{ doc_done }} of {{ doc_total }} main documents uploaded.
+      {% if doc_missing %}Missing: <b>{{ doc_missing|join:", " }}</b>.{% endif %}
+      <a href="{% url 'documents' %}">Manage documents</a></p>
+    </div>
+    <span class="meter-num">{{ doc_completeness }}%</span>
+  </div>
+  <div class="meter-bar"><div class="meter-fill" style="width:{{ doc_completeness }}%"></div></div>
+</div>
+<div class="card" style="max-width:720px">
+  <p class="muted">Example skills: <code>Python, Django, Web Development</code>.
+     Interests: <code>AI, Data Engineering</code>. Separate values with commas.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" style="margin-top:14px">Save profile</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "core/base.html" %}
+{% block title %}Mobile Notifications - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Mobile Notifications{% endblock %}
+{% block page_sub %}Get scholarship, internship and job alerts directly on your mobile phone with Telegram{% endblock %}
+{% block content %}
+
+<div class="card mobile-status-card">
+  <div class="mobile-status-head">
+    <div class="mobile-status-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+    </div>
+    <div>
+      <h2 style="margin:0">Telegram status</h2>
+      {% if telegram_configured %}
+      <p class="mobile-status-line"><span class="badge fully">Connected</span>
+        Your Telegram bot is set up on this laptop. Notifications can be sent to your mobile.</p>
+      {% else %}
+      <p class="mobile-status-line"><span class="badge partial">Not set up yet</span>
+        Follow the simple steps below once. It is free and takes about 5 minutes.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mobile-stats">
+    <div class="mobile-stat"><b>{{ pending_count }}</b><span>waiting to send</span></div>
+    <div class="mobile-stat"><b>{{ sent_count }}</b><span>already sent to mobile</span></div>
+  </div>
+
+  <div class="mobile-actions">
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="test">
+      <button type="submit" class="btn-primary">Send test notification</button>
+    </form>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="send_pending">
+      <button type="submit" class="btn-primary btn-violet">Send pending notifications now</button>
+    </form>
+  </div>
+  <p class="muted" style="margin:14px 0 0">If Telegram is not set up yet, these buttons will tell you
+    to finish the steps below first. Nothing will break.</p>
+</div>
+
+<div class="card">
+  <h2>Set up Telegram in 6 easy steps</h2>
+  <ol class="setup-steps">
+    <li><b>Install Telegram</b> on your mobile phone from the Play Store or App Store,
+      and sign in with your mobile number.</li>
+    <li>In Telegram, search for <b>@BotFather</b> and open it. Send the message
+      <code>/newbot</code>.</li>
+    <li>Give your bot a name, for example <b>AI Opportunity Assistant</b>, and a username
+      ending in <b>bot</b>, for example <b>my_opportunity_bot</b>.</li>
+    <li>BotFather will give you a <b>token</b> (a long secret code).
+      <b>Keep it secret. Never paste the token in any chat, and never share it with anyone.</b></li>
+    <li>Open your new bot in Telegram and press <b>Start</b> (send it any message).
+      Then message <b>@userinfobot</b> &mdash; it will reply with your <b>chat ID</b> (a number).</li>
+    <li>On your laptop, open the project folder in VS Code, open the Terminal, and run the
+      commands below, one by one. Put your own token and chat ID in place of the examples.</li>
+  </ol>
+
+  <h3>Commands (copy one by one into the VS Code Terminal)</h3>
+  <div class="command-list">
+    <div class="command-row"><code>setx TELEGRAM_BOT_TOKEN "your-token-here"</code>
+      <button type="button" class="copy-btn" data-copy='setx TELEGRAM_BOT_TOKEN "your-token-here"'>Copy</button></div>
+    <div class="command-row"><code>setx TELEGRAM_CHAT_ID "your-chat-id-here"</code>
+      <button type="button" class="copy-btn" data-copy='setx TELEGRAM_CHAT_ID "your-chat-id-here"'>Copy</button></div>
+  </div>
+  <p class="muted">After these two commands, <b>close VS Code and open it again</b> so the new
+    settings load. Then start the server again and press <b>Send test notification</b> above.
+    A message should arrive on your mobile.</p>
+
+  <div class="info-banner" style="margin-top:18px">
+    <div>
+      <b>Why is there no box here to paste the token?</b> For your safety, the token is read
+      only from your own laptop settings (environment variables). It is never typed into this
+      website, never stored in the database, and never shown on any page. That way, nobody can
+      steal your bot.
+    </div>
+  </div>
+
+  <h3>Make it automatic every day</h3>
+  <p class="muted">To receive alerts automatically, schedule this command once a day in
+    <b>Windows Task Scheduler</b> (full steps are in the README file):</p>
+  <div class="command-list">
+    <div class="command-row"><code>python manage.py send_notifications</code>
+      <button type="button" class="copy-btn" data-copy="python manage.py send_notifications">Copy</button></div>
+  </div>
+  <p class="muted"><b>Honest note:</b> notifications are sent only while your laptop is on and
+    the command runs (or when you press the button above). If the laptop is off, the alerts
+    wait safely and are sent next time. Nothing is lost.</p>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll(".copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy");
+      function done() {
+        var old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = old; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        ta.remove();
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

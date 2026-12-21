@@ -1,0 +1,80 @@
+{% extends "core/base.html" %}
+{% block title %}My Applications - AI Opportunity Assistant{% endblock %}
+{% block page_title %}My Applications{% endblock %}
+{% block page_sub %}Prepare, submit, download your pack and finish on the official website{% endblock %}
+{% block content %}
+
+<div class="info-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <div><b>Assisted apply:</b> use <b>Prepare &amp; Submit</b> for the full flow -
+  checklist, documents, cover letter, consent and Submit. Then complete the
+  final step on the official website with your own account.</div>
+</div>
+
+{% for app in applications %}
+<div class="card opp-card">
+  <div class="opp-top">
+    <div class="badges">
+      <span class="badge {{ app.opportunity.funding_type }}">{{ app.opportunity.get_funding_type_display }}</span>
+      <span class="badge">{{ app.opportunity.get_kind_display }}</span>
+      <span class="badge paid">{{ app.get_status_display }}</span>
+    </div>
+    {% if app.opportunity.days_left is not None and app.opportunity.days_left >= 0 %}
+      {% if app.opportunity.days_left <= 7 %}<span class="pill-days urgent" style="margin-left:auto">{{ app.opportunity.days_left }} days left</span>
+      {% elif app.opportunity.days_left <= 30 %}<span class="pill-days soon" style="margin-left:auto">{{ app.opportunity.days_left }} days left</span>
+      {% else %}<span class="pill-days ok" style="margin-left:auto">{{ app.opportunity.days_left }} days left</span>{% endif %}
+    {% endif %}
+  </div>
+  <div class="opp-title"><a href="{% url 'opportunity_detail' app.opportunity.pk %}">{{ app.opportunity.title }}</a></div>
+  <div class="opp-meta">{{ app.opportunity.organisation }} &middot; {{ app.opportunity.country }} &middot;
+    Deadline: <b>{{ app.opportunity.deadline|default:"Not stated" }}</b> &middot;
+    <a href="{{ app.opportunity.official_link }}" target="_blank" rel="noopener">Official page</a></div>
+
+  <div class="toolbar" style="margin:10px 0 4px">
+    <form method="post" action="{% url 'generate_pack_for_application' app.pk %}">{% csrf_token %}
+      <button type="submit">Generate Application Pack</button>
+    </form>
+    {% if app.submitted_at %}
+    <a class="btn" href="{% url 'apply_success' app.pk %}">Submitted {{ app.submitted_at|date:"d M Y" }} - view pack</a>
+    <a class="btn btn-ghost" href="{% url 'submission_zip' app.pk %}">Download pack (.zip)</a>
+    {% else %}
+    <a class="btn" href="{% url 'apply_flow' app.opportunity.pk %}">Prepare &amp; Submit</a>
+    {% endif %}
+    {% if app.latest_pack %}
+    <a class="btn btn-ghost" href="{% url 'pack_detail' app.latest_pack.pk %}">View latest pack</a>
+    <a class="btn btn-ghost" href="{% url 'pack_download' app.latest_pack.pk %}">Download pack (.txt)</a>
+    {% endif %}
+  </div>
+
+  <form method="post" class="app-form" style="margin-top:8px">{% csrf_token %}
+    <input type="hidden" name="application_id" value="{{ app.pk }}">
+    <div>
+      <label for="status-{{ app.pk }}">Status</label>
+      <select id="status-{{ app.pk }}" name="status">
+        {% for value,label in statuses %}<option value="{{ value }}" {% if app.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="notes-{{ app.pk }}">Notes</label>
+      <textarea id="notes-{{ app.pk }}" name="notes" rows="2">{{ app.notes }}</textarea>
+    </div>
+    <div class="check-row full">
+      <input type="checkbox" id="confirm-{{ app.pk }}" name="confirm_submit" value="yes">
+      <label for="confirm-{{ app.pk }}">I confirm I personally submitted this application on the official website
+      (required only for &ldquo;Submitted by me&rdquo;)</label>
+    </div>
+    <div class="full"><button type="submit">Update status</button></div>
+  </form>
+</div>
+{% empty %}
+<div class="empty"><svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true">
+  <circle cx="80" cy="56" r="40" fill="none" stroke="#bd8626" stroke-width="5" stroke-dasharray="8 9"/>
+  <path d="M80 24 L122 42 L80 60 L38 42 Z" fill="#064e3b"/>
+  <path d="M58 52v16c0 8 10 14 22 14s22-6 22-14V52L80 62z" fill="#0f766e"/>
+  <path d="M122 42v26" stroke="#bd8626" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="122" cy="74" r="5" fill="#bd8626"/>
+  <path d="M28 104q52-16 104 0" fill="none" stroke="#d9c49c" stroke-width="4" stroke-linecap="round"/>
+</svg><div class="empty-title">No tracked applications yet</div>
+  Open an <a href="{% url 'opportunity_list' %}">opportunity</a> and click &ldquo;Track this application&rdquo;.</div>
+{% endfor %}
+{% endblock %}

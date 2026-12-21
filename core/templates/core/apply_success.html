@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}Application Submitted - {{ opp.title }}{% endblock %}
+{% block page_title %}Application Submitted{% endblock %}
+{% block page_sub %}Recorded in your tracker - one final step on the official website{% endblock %}
+{% block content %}
+
+<div class="card success-card">
+  <div class="success-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  </div>
+  <h1>Application submitted successfully</h1>
+  <p class="muted" style="font-size:17px">{{ opp.title }}<br>
+  {{ opp.organisation }} &middot; {{ opp.country }}</p>
+  <dl class="kv success-kv">
+    <dt>Status</dt><dd><b>{{ application.get_status_display }}</b></dd>
+    <dt>Submitted</dt><dd>{{ application.submitted_at|date:"d F Y, h:i A"|default:"-" }}</dd>
+    <dt>Documents included</dt><dd>{{ application.included_documents|default:"-" }}</dd>
+    <dt>CNIC / passport consent</dt>
+    <dd>{% if application.restricted_consent_at %}Given by you for {{ opp.organisation }} only, on {{ application.restricted_consent_at|date:"d F Y" }}.
+        {% else %}Not given - restricted documents were not included.{% endif %}</dd>
+    <dt>Deadline</dt><dd>{{ opp.deadline|default:"Not stated on official page" }}</dd>
+  </dl>
+
+  <a class="btn btn-block submit-big" href="{{ opp.official_link }}" target="_blank" rel="noopener">
+    Complete final submission on official website</a>
+  <p class="muted" style="margin-top:12px">Your pack is ready below. On the official
+  website, create your own account, fill the form, upload the documents from your
+  pack, and press their final Submit yourself. Save the confirmation email or
+  application number you receive there.</p>
+
+  <div class="toolbar" style="justify-content:center;margin-top:18px">
+    <a class="btn" href="{% url 'submission_zip' application.pk %}">Download complete pack (.zip)</a>
+    {% if pack %}<a class="btn btn-light" href="{% url 'pack_download' pack.pk %}">Download pack (.txt)</a>{% endif %}
+    <a class="btn btn-light" href="{% url 'applications' %}">My Applications</a>
+    <a class="btn btn-light" href="{% url 'opportunity_list' %}">More opportunities</a>
+  </div>
+</div>
+{% endblock %}

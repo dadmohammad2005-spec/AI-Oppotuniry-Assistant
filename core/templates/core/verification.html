@@ -1,0 +1,97 @@
+{% extends "core/base.html" %}
+{% block title %}Verification Queue - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Verification Queue{% endblock %}
+{% block page_sub %}New leads stay hidden until verified against the official page. This protects you from fake opportunities.{% endblock %}
+{% block content %}
+
+<div class="info-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+  <div><b>How it works:</b> add a lead below. It is saved as
+  <b>pending verification</b> and does <b>not</b> appear in Opportunities,
+  Chat or Notifications. Open the official page yourself, confirm the
+  deadline, funding and eligibility, then press <b>Verify</b>. Blog and
+  social-media links are leads only - they can never be verified until
+  replaced with the official university, government, programme or
+  employer page.</div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Add a new lead</h2>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    {% if duplicates %}
+    <div class="alert warning">
+      <b>Possible duplicate warning:</b>
+      <ul style="margin:8px 0 0;padding-left:20px">
+        {% for opp, reason in duplicates %}
+        <li>{{ opp.title }} ({{ opp.organisation }}) - {{ reason }}.
+          Existing link: {{ opp.official_link }}</li>
+        {% endfor %}
+      </ul>
+      <div class="check-row">
+        <input type="checkbox" id="confirm-duplicate" name="confirm_duplicate" value="yes">
+        <label for="confirm-duplicate">I checked - this is a different opportunity, save it anyway</label>
+      </div>
+    </div>
+    {% endif %}
+    <button type="submit">Save lead for verification</button>
+  </form>
+</div>
+
+<h2>Pending verification ({{ pending|length }})</h2>
+{% for opp in pending %}
+<div class="card opp-card">
+  <div class="badges">
+    <span class="badge {{ opp.funding_type }}">{{ opp.get_funding_type_display }}</span>
+    <span class="badge">{{ opp.get_kind_display }}</span>
+    <span class="badge pending">Pending verification</span>
+    <span class="badge">{{ opp.get_source_type_display }}</span>
+    {% if opp.link_info.lead_only %}<span class="badge restricted">Lead only - not official</span>{% endif %}
+  </div>
+  <div class="opp-title">{{ opp.title }}</div>
+  <div class="opp-meta">{{ opp.organisation }} &middot; {{ opp.country }} &middot;
+    Deadline: <b>{{ opp.deadline|default:"Not stated" }}</b></div>
+  <p class="muted" style="margin:8px 0">{{ opp.link_info.message }}<br>
+    Link: <a href="{{ opp.official_link }}" target="_blank" rel="noopener">{{ opp.official_link }}</a></p>
+  {% if opp.eligibility %}<p class="muted">{{ opp.eligibility }}</p>{% endif %}
+  <div class="toolbar">
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="verify_id" value="{{ opp.pk }}">
+      <button type="submit">Verify - I checked the official page</button>
+    </form>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="reject_id" value="{{ opp.pk }}">
+      <button type="submit" class="btn-ghost">Reject</button>
+    </form>
+  </div>
+</div>
+{% empty %}
+<div class="empty"><svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true">
+  <circle cx="80" cy="56" r="40" fill="none" stroke="#bd8626" stroke-width="5" stroke-dasharray="8 9"/>
+  <path d="M80 24 L122 42 L80 60 L38 42 Z" fill="#064e3b"/>
+  <path d="M58 52v16c0 8 10 14 22 14s22-6 22-14V52L80 62z" fill="#0f766e"/>
+  <path d="M122 42v26" stroke="#bd8626" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="122" cy="74" r="5" fill="#bd8626"/>
+  <path d="M28 104q52-16 104 0" fill="none" stroke="#d9c49c" stroke-width="4" stroke-linecap="round"/>
+</svg><div class="empty-title">Queue is empty</div>
+  No leads are waiting for verification right now.</div>
+{% endfor %}
+
+{% if decided %}
+<h2>Recently decided</h2>
+{% for opp in decided %}
+<div class="deadline-row">
+  <div class="grow">
+    <div class="badges">
+      {% if opp.verification_status == "verified" %}<span class="badge verified">Verified</span>
+      {% else %}<span class="badge restricted">Rejected</span>{% endif %}
+      <span class="badge">{{ opp.get_kind_display }}</span>
+    </div>
+    <div class="opp-title">{{ opp.title }}</div>
+    <div class="opp-meta">{{ opp.organisation }} &middot; {{ opp.country }}
+      {% if opp.last_verified %}&middot; verified {{ opp.last_verified }}{% endif %}</div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

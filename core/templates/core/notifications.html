@@ -1,0 +1,86 @@
+{% extends "core/base.html" %}
+{% block title %}Notifications - AI Opportunity Assistant{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_sub %}New verified opportunities and deadline alerts{% endblock %}
+{% block content %}
+
+<div class="info-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+  <div>
+    <b>Mobile notifications (Telegram):</b> receive these alerts directly on your
+    mobile phone. Open the <a href="{% url 'mobile_notifications' %}"><b>Mobile
+    Notifications</b></a> page for easy step-by-step setup and a test button.
+    <div class="toolbar" style="margin:14px 0 0">
+      <b>Sound, voice and browser notifications on this laptop:</b> new scholarships, internships and jobs chime and are spoken aloud while the site is open (use the Sound / Voice switches at the top).
+      <button type="button" class="btn-ghost" id="browser-notify-btn">Turn on browser notifications</button>
+      <button type="button" class="btn-ghost" id="test-sound-btn">Test sound &amp; voice</button>
+    </div>
+    <p id="browser-notify-status" class="voice-status" role="status"></p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <span class="muted"><b style="color:var(--text)">{{ unread_count }}</b> unread notification{{ unread_count|pluralize }}</span>
+  <form method="post" style="margin-left:auto">{% csrf_token %}
+    <button type="submit" class="btn-ghost">Mark all as read</button>
+  </form>
+</div>
+
+{% for n in notifications %}
+<div class="card notif{% if not n.is_read %} unread{% endif %}">
+  <div class="notif-head">
+    {% if not n.is_read %}<span class="badge new">New</span>{% endif %}
+    {% if n.telegram_sent_at %}<span class="badge fully">Sent to mobile</span>{% endif %}
+    <span class="notif-title">{{ n.title }}</span>
+  </div>
+  <p class="muted">{{ n.message|urlize|linebreaksbr }}</p>
+  <p><a href="{% url 'opportunity_detail' n.opportunity.pk %}">View opportunity</a>
+     &middot; <small>{{ n.created_at }}</small></p>
+</div>
+{% empty %}
+<div class="empty"><svg class="empty-art" viewBox="0 0 160 120" aria-hidden="true">
+  <circle cx="80" cy="56" r="40" fill="none" stroke="#bd8626" stroke-width="5" stroke-dasharray="8 9"/>
+  <path d="M80 24 L122 42 L80 60 L38 42 Z" fill="#064e3b"/>
+  <path d="M58 52v16c0 8 10 14 22 14s22-6 22-14V52L80 62z" fill="#0f766e"/>
+  <path d="M122 42v26" stroke="#bd8626" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="122" cy="74" r="5" fill="#bd8626"/>
+  <path d="M28 104q52-16 104 0" fill="none" stroke="#d9c49c" stroke-width="4" stroke-linecap="round"/>
+</svg><div class="empty-title">No notifications yet</div>
+  Seed opportunities first, then open the dashboard.</div>
+{% endfor %}
+
+<script>
+(function () {
+  var btn = document.getElementById("browser-notify-btn");
+  var status = document.getElementById("browser-notify-status");
+  var unread = {{ unread_count|default:0 }};
+  var latestTitle = "{{ latest_unread_title|escapejs }}";
+  if (!("Notification" in window)) {
+    btn.disabled = true;
+    status.textContent = "This browser does not support notifications. Please use Chrome or Edge.";
+    return;
+  }
+  function show() {
+    if (Notification.permission === "granted") {
+      var body = unread > 0
+        ? unread + " new notification(s). " + latestTitle
+        : "Notifications are on. You will be alerted here when a new opportunity arrives.";
+      new Notification("AI Opportunity Assistant", {body: body});
+      status.textContent = "Browser notifications are on.";
+    } else if (Notification.permission === "denied") {
+      status.textContent = "Notifications are blocked. Please allow them in your browser site settings.";
+    }
+  }
+  btn.addEventListener("click", function () {
+    if (Notification.permission === "granted") { show(); return; }
+    Notification.requestPermission().then(function () { show(); });
+  });
+  var testBtn = document.getElementById("test-sound-btn");
+  if (testBtn) testBtn.addEventListener("click", function () {
+    if (window.oaTestAlert) window.oaTestAlert();
+    status.textContent = "Test alert played. If you heard nothing, check the Sound / Voice switches at the top and your laptop volume.";
+  });
+  if (Notification.permission === "granted" && unread > 0) { show(); }
+})();
+</script>
+{% endblock %}

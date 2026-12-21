@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block title %}Documents - AI Opportunity Assistant{% endblock %}
+{% block page_title %}My Documents{% endblock %}
+{% block page_sub %}Upload once, use for every application - always with your permission{% endblock %}
+{% block content %}
+
+<div class="card profile-meter">
+  <div class="meter-head">
+    <div>
+      <div class="meter-title">Document completeness: {{ doc_completeness }}%</div>
+      <p class="muted" style="margin:4px 0 0">{{ doc_done }} of {{ doc_total }} main documents uploaded.
+      {% if doc_missing %}Still missing: <b>{{ doc_missing|join:", " }}</b>.{% else %}All main documents are ready.{% endif %}</p>
+    </div>
+    <span class="meter-num">{{ doc_completeness }}%</span>
+  </div>
+  <div class="meter-bar"><div class="meter-fill" style="width:{{ doc_completeness }}%"></div></div>
+</div>
+
+<div class="info-banner danger-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+  <div><b>Safety rule:</b> CNIC and passport are always
+  <span class="badge restricted">RESTRICTED</span> and are <b>never auto-uploaded</b>.
+  Before any use, you must tick a consent box for that specific opportunity and institution.</div>
+</div>
+
+<div class="slot-grid">
+{% for slot in slots %}
+  <div class="card slot-card{% if slot.doc %} slot-done{% else %} slot-missing{% endif %}">
+    <div class="slot-head">
+      <h3>{{ slot.label }}</h3>
+      {% if slot.restricted %}<span class="badge restricted">RESTRICTED</span>{% endif %}
+      {% if slot.doc %}<span class="badge verified">Uploaded</span>
+      {% else %}<span class="badge missing-badge">Missing</span>{% endif %}
+    </div>
+    <p class="muted slot-help">{{ slot.help }}</p>
+    {% if slot.doc %}
+      <p class="slot-file"><b>{{ slot.doc.name }}</b><br>
+      <small>Uploaded {{ slot.doc.uploaded_at|date:"d M Y" }}</small></p>
+      <div class="toolbar slot-actions">
+        <a class="btn btn-light" href="{% url 'document_view' slot.doc.pk %}" target="_blank" rel="noopener">View</a>
+        <a class="btn btn-light" href="{% url 'document_download' slot.doc.pk %}">Download</a>
+        <a class="btn btn-light" href="{% url 'documents' %}?slot={{ slot.key }}#upload">Replace</a>
+        <form method="post" action="{% url 'document_delete' slot.doc.pk %}"
+              onsubmit="return confirm('Delete {{ slot.label }} from your vault?')">{% csrf_token %}
+          <button type="submit" class="btn-danger-ghost">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <a class="btn" href="{% url 'documents' %}?slot={{ slot.key }}#upload">Upload {{ slot.label }}</a>
+    {% endif %}
+  </div>
+{% endfor %}
+</div>
+
+<div class="card" id="upload">
+  <h2 style="margin-top:0">Upload a document</h2>
+  <p class="muted">PDF, JPG, PNG, DOC or DOCX, maximum 10 MB.
+  Uploading into a slot replaces the old file in that slot.</p>
+  <form method="post" enctype="multipart/form-data" class="app-form">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-block submit-big">Save in my vault</button>
+  </form>
+</div>
+{% endblock %}

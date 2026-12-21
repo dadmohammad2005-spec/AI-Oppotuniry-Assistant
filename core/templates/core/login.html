@@ -1,0 +1,97 @@
+{% extends "core/base.html" %}
+{% block title %}Sign in - AI Opportunity Assistant{% endblock %}
+{% block auth_content %}
+<div class="auth-page">
+ <span class="float-shape s1"></span><span class="float-shape s2"></span><span class="float-shape s3"></span><span class="float-shape s4"></span>
+ <div class="auth-shell">
+  <section class="auth-hero">
+    <div class="auth-hero-inner">
+      <div class="auth-logo">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.2L21 9l-5 4.4L17.5 20 12 16.7 6.5 20 8 13.4 3 9l6.6-.8z"/></svg>
+        </div>
+        <span>AI Opportunity Assistant</span>
+      </div>
+      <h1 class="auth-headline">Your next scholarship, internship or job &mdash; found, verified and matched for you.</h1>
+      <p class="auth-sub">Built for Pakistani students who are tired of fake posts and missed deadlines.</p>
+
+      <svg class="auth-scene" viewBox="0 0 440 250" role="img" aria-label="Graduation cap over a globe with rising chart">
+        <defs>
+          <linearGradient id="globeG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#34d399"/><stop offset=".55" stop-color="#0f766e"/>
+            <stop offset="1" stop-color="#064e3b"/></linearGradient>
+          <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f3d9a4"/><stop offset="1" stop-color="#bd8626"/></linearGradient>
+        </defs>
+        <ellipse cx="220" cy="128" rx="196" ry="58" fill="none" stroke="rgba(243,217,164,.65)" stroke-width="2" stroke-dasharray="7 9" transform="rotate(-14 220 128)"/>
+        <circle cx="220" cy="132" r="84" fill="url(#globeG)"/>
+        <circle cx="220" cy="132" r="84" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2"/>
+        <ellipse cx="220" cy="132" rx="38" ry="84" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+        <ellipse cx="220" cy="132" rx="68" ry="84" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"/>
+        <path d="M136 132h168M150 92q70 26 140 0M150 172q70-26 140 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+        <path d="M168 108q26-20 52-4-8 20-30 22-24 2-22-18zM238 150q30-8 44 12-16 18-40 8-14-8-4-20z" fill="rgba(243,217,164,.85)"/>
+        <g>
+          <path d="M220 6 L316 44 L220 82 L124 44 Z" fill="#04382a" stroke="url(#goldG)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M168 62v34c0 15 23 27 52 27s52-12 52-27V62l-52 20z" fill="#065f46" stroke="rgba(255,255,255,.6)" stroke-width="2"/>
+          <path d="M316 44v52" stroke="url(#goldG)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="316" cy="106" r="9" fill="url(#goldG)"/>
+        </g>
+        <g>
+          <rect x="52" y="176" width="24" height="42" rx="6" fill="rgba(255,255,255,.35)"/>
+          <rect x="86" y="152" width="24" height="66" rx="6" fill="rgba(243,217,164,.75)"/>
+          <rect x="120" y="126" width="24" height="92" rx="6" fill="url(#goldG)"/>
+          <path d="M46 168 L96 140 L132 116 L168 92" fill="none" stroke="#f3d9a4" stroke-width="4" stroke-linecap="round"/>
+          <path d="M150 90h20v20" fill="none" stroke="#f3d9a4" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g fill="#f3d9a4">
+          <path class="sparkle" d="M66 52l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+          <path class="sparkle d2" d="M372 66l3.5 10 10 3.5-10 3.5L372 93l-3.5-10-10-3.5 10-3.5z"/>
+          <path class="sparkle d3" d="M392 168l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+          <circle cx="96" cy="104" r="4"/><circle cx="356" cy="126" r="4.5"/><circle cx="330" cy="30" r="3.5"/>
+        </g>
+      </svg>
+      <ul class="auth-features">
+        <li>
+          <span class="auth-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span><strong>Verified opportunities only</strong><small>Every listing is checked against its official source before it reaches you.</small></span>
+        </li>
+        <li>
+          <span class="auth-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>
+          <span><strong>Deadline alerts that reach you</strong><small>Reminders 30, 14 and 7 days before a deadline closes.</small></span>
+        </li>
+        <li>
+          <span class="auth-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+          <span><strong>Your documents stay yours</strong><small>CNIC and passport are never uploaded without your explicit approval.</small></span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-form-wrap">
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-intro">Sign in to see your matched opportunities and deadline alerts.</p>
+
+      {% for m in messages %}<div class="alert {{ m.tags }}">{{ m }}</div>{% endfor %}
+      {% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors|striptags }}</div>{% endif %}
+
+      <form method="post" class="auth-form" novalidate>{% csrf_token %}
+        {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+          {% for e in field.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn-block auth-submit">Sign in</button>
+      </form>
+
+      <p class="auth-foot">New here? <a href="{% url 'register' %}">Create your account</a></p>
+      <p class="auth-version"><span class="version-badge">Complete Edition v1.2</span></p>
+      <p class="auth-note">Assisted apply only &mdash; the system never submits applications for you.</p>
+    </div>
+  </section>
+ </div>
+</div>
+{% endblock %}

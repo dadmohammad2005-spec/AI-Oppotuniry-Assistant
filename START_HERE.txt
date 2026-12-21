@@ -1,0 +1,57 @@
+AI OPPORTUNITY ASSISTANT - COMPLETE EDITION v1.2
+================================================
+
+YE AAKHRI AUR MUKAMMAL VERSION HAI. Bar bar change nahi hoga.
+
+1. Purane saare folder delete kar dein.
+2. Is ZIP ko Extract karein.
+3. Folder "opportunity-assistant-complete" kholein.
+4. RUN.bat par double-click karein. Bas.
+   Pehli dafa thora time lagega (setup hoga), phir browser
+   khud khul jayega: http://127.0.0.1:8000
+5. Login karein (ya Register kar ke account banayein).
+
+SAHI VERSION KI PEHCHAN:
+- Login page aur left menu ke neeche sabz badge hoga:
+  "Complete Edition v1.2"
+- Left menu mein alag alag sections honge:
+  Scholarships | Internships | Jobs | All Opportunities
+- Neeche right corner par bara sabz "Call Assistant"
+  button har page par hoga. Usay dabayein, bol kar sawal
+  poochein, jawab awaz mein milega.
+- Rang garam hain (cream, sabz, narangi, gulabi) -
+  har jagah blue nahi hai.
+
+NOTIFICATION AWAZ KE SAATH:
+- Jab nayi scholarship / internship / job aayegi, site
+  khuli ho to ghanti (sound) bajegi aur awaz mein elan
+  hoga: "New Scholarship: ..." Upar Sound / Voice
+  button se band bhi kar sakte hain.
+- Notifications page par "Test sound & voice" button hai.
+- Mobile par Telegram notification ke liye left menu
+  mein "Mobile Notifications" page hai.
+
+APPLY KARNA:
+Documents page par CV aur Transcript upload karein,
+phir kisi scholarship par "Prepare & Submit" dabayein,
+sab check karein, Submit dabayein. Pack download ho
+jayega. Aakhri step official website par khud complete
+karein.
+
+Band karna ho to kaali window mein Ctrl+C dabayein.
+Dobara chalana ho to phir RUN.bat double-click karein.
+
+Note: CNIC / Passport kabhi khud upload nahi hota.
+Har application se pehle aap se ijazat mangi jayegi.
+
+v1.1 CALL FIX:
+- Call Assistant ab pehle aap ki baat sunega, phir jawab dega.
+  Apni awaz khud sun kar dobara nahi bolega.
+- "Listening" likha aaye tab bolein. "You said" mein aap ki
+  baat nazar aayegi. Na sune to "Tap to speak" dabayein.
+
+v1.2 BEAUTY UPGRADE:
+- Login page par tasveer (graduation cap + globe), dashboard
+  par chart aur gol ring, har card par match ring aur mulk
+  ka jhanda, call/chat mein awaz wali lehar (waveform).
+- Sab graphics local hain, internet slow ho to bhi chalega.
