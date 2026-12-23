@@ -1,8 +1,8 @@
 """Send a message to the user's mobile through a free Telegram bot.
 
-Uses only the Python standard library (urllib), so requirements.txt stays
-Django-only. The bot token and chat id come from environment variables set
-on the user's own laptop; they are never stored in the database or code.
+Uses only the Python standard library (urllib). The bot token and
+chat id come from environment variables; they are never stored in
+the database or code.
 """
 import json
 from urllib import error as urlerror
@@ -26,14 +26,8 @@ SETUP_HELP = """Telegram is not set up yet. Free setup (5 minutes, one time):
 3. BotFather gives you a token. Keep it secret - do NOT paste it in any chat.
 4. Open your new bot in Telegram and press Start (send it any message).
 5. Get your chat id: message @userinfobot, it replies with your id.
-Then on your laptop (PowerShell, inside the project folder) run:
-  $env:TELEGRAM_BOT_TOKEN="your-token-here"
-  $env:TELEGRAM_CHAT_ID="your-chat-id-here"
-  python manage.py test_telegram
-For permanent variables (so Task Scheduler also sees them) use setx instead
-of $env:, then close and reopen the terminal:
-  setx TELEGRAM_BOT_TOKEN "your-token-here"
-  setx TELEGRAM_CHAT_ID "your-chat-id-here"""
+Then set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as environment
+variables on your laptop or on Render."""
 
 
 def is_configured():
@@ -49,13 +43,33 @@ def send_telegram_message(text):
     url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
     data = urlparse.urlencode({
         "chat_id": settings.TELEGRAM_CHAT_ID,
-        "text": text[:4000],  # Telegram limit is 4096 characters
+        "text": text[:4000],
         "disable_web_page_preview": "true",
     }).encode()
-    req = urlrequest.Request(url, data=data, method="POST")
+    req = urlrequest.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "Mozilla/5.0 (compatible; AI-Opportunity-Assistant/1.0)",
+            "Accept": "application/json",
+        },
+    )
     try:
         with urlrequest.urlopen(req, timeout=20) as response:
             payload = json.loads(response.read().decode("utf-8", "replace"))
+    except urlerror.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")
+        try:
+            description = json.loads(body).get("description", body)
+        except ValueError:
+            description = body or str(exc)
+        raise TelegramError(
+            f"Telegram refused the message (HTTP {exc.code}): {description}. "
+            "Check the token, the chat id, and that you pressed Start "
+            "in your bot and did not block it."
+        ) from exc
     except urlerror.URLError as exc:
         raise TelegramError(f"Network error while contacting Telegram: {exc}") from exc
     except (ValueError, UnicodeDecodeError) as exc:
@@ -68,14 +82,7 @@ def send_telegram_message(text):
 
 
 def send_pending_notifications(user=None, limit=50):
-    """Send unsent notifications to Telegram and mark them sent.
-
-    Used by both the `send_notifications` management command (all users,
-    for Task Scheduler) and the "Send pending notifications now" button in
-    the app (only the logged-in user). Returns a dict:
-    {"sent": n, "failed": n, "pending": n}. Raises TelegramNotConfigured
-    when the env vars are missing.
-    """
+    """Send unsent notifications to Telegram and mark them sent."""
     from django.utils import timezone
 
     from .models import Notification
