@@ -197,6 +197,8 @@ def answer_question(question, user=None):
     wants_notification = has("notification", "notifications", "alert",
                              "khabar kaise", "telegram", "نوٹیفکیشن",
                              "اطلاع")
+    wants_fully = has("fully", "mukammal", "فلی فنڈڈ", "فلی فنڈ",
+                      "مکمل فنڈڈ", "مکمل")
 
     # 1) Funding difference must win over the generic scholarship intent.
     if has("fully vs", "fully funded vs", "partially", "difference between",
@@ -334,7 +336,17 @@ def answer_question(question, user=None):
 
     # 7) Country questions (before generic kind lists).
     country_found = None
-    for country in KNOWN_COUNTRIES:
+    for urdu_name, english_name in {
+            "جرمنی": "germany", "قطر": "qatar", "ہنگری": "hungary",
+            "برطانیہ": "united kingdom", "امریکہ": "united states",
+            "کینیڈا": "canada", "آسٹریلیا": "australia",
+            "اٹلی": "italy", "فرانس": "france", "چین": "china",
+            "ترکی": "turkey", "سعودی": "saudi", "یورپ": "europe",
+    }.items():
+        if urdu_name in q:
+            country_found = english_name
+            break
+    for country in KNOWN_COUNTRIES if not country_found else []:
         if re.search(r"\b" + re.escape(country) + r"\b", q):
             country_found = country
             break
@@ -342,7 +354,9 @@ def answer_question(question, user=None):
         opps = base.filter(country__icontains=country_found)
         if wants_scholarship:
             opps = opps.filter(kind="scholarship")
-            label = "scholarships"
+            if wants_fully:
+                opps = opps.filter(funding_type="fully")
+            label = "fully funded scholarships" if wants_fully else "scholarships"
         elif wants_internship:
             opps = opps.filter(kind="internship")
             label = "internships"
@@ -364,7 +378,7 @@ def answer_question(question, user=None):
 
     if wants_scholarship:
         opps = base.filter(kind="scholarship")
-        if "fully" in q or "mukammal" in q or "مکمل" in q:
+        if wants_fully:
             opps = opps.filter(funding_type="fully")
             heading = "Fully funded scholarships (verified, deadline open):"
         else:
