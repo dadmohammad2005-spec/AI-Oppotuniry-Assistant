@@ -67,6 +67,8 @@ LOGOUT_REDIRECT_URL = "login"
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
+AUTO_NOTIFY_SECRET = os.environ.get("AUTO_NOTIFY_SECRET", "")
+
 # Optional local Ollama chat rephrasing. Leave unset and chat
 # uses the grounded rule-based answers.
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "")
