@@ -33,6 +33,7 @@ urlpatterns = [
     path("chat/", views.chat, name="chat"),
     path("chat/api/", views.chat_api, name="chat_api"),
     path("call/", views.voice_call, name="voice_call"),
+    path("auto-notify/", views.auto_notify, name="auto_notify"),
     path("mobile-notifications/", views.mobile_notifications,
          name="mobile_notifications"),
     path("calendar/", views.deadline_calendar, name="deadline_calendar"),
