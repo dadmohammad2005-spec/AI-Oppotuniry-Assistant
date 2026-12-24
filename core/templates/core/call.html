@@ -81,13 +81,9 @@
 
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   var GREETING = "Hello, I am listening. Please ask your question.";
-  var RESUME_DELAY_MS = 600;      // silence after TTS ends, before mic reopens
-  var ECHO_WINDOW_MS = 20000;     // ignore own voice heard in this window
+  var RESUME_DELAY_MS = 600;
+  var ECHO_WINDOW_MS = 20000;
 
-  // Call state machine. The microphone may ONLY run while `listening`
-  // is possible: in call, not muted, not thinking, not speaking.
-  // (Old bug: recognition restarted while the answer was being fetched,
-  //  so the mic heard the assistant's own TTS and re-asked it in a loop.)
   var inCall = false, muted = false;
   var thinking = false, speaking = false, recognitionActive = false;
   var recognition = null, timerId = null, seconds = 0;
@@ -95,7 +91,6 @@
   var lastSpokenText = "", lastSpokenAt = 0, greetingSpoken = false;
   var heardNothingCount = 0, questionInFlight = false;
 
-  // Default to Urdu: the student speaks Urdu / Roman Urdu.
   try { langSel.value = localStorage.getItem("oa-call-lang-v2") || "ur-PK"; }
   catch (e) { langSel.value = "ur-PK"; }
   langSel.addEventListener("change", function () {
@@ -139,7 +134,6 @@
     transcriptEl.scrollTop = transcriptEl.scrollHeight;
   }
 
-  // ---- echo / noise guards -------------------------------------------------
   function normalize(text) {
     return (text || "").toLowerCase()
       .replace(/https?:\/\/\S+/g, " ")
@@ -147,8 +141,6 @@
       .replace(/\s+/g, " ").trim();
   }
   function isEchoOfAssistant(transcript) {
-    // True when the mic almost certainly heard the assistant itself:
-    // the heard words largely overlap the greeting / last spoken answer.
     var heard = normalize(transcript);
     if (!heard) { return true; }
     var candidates = [normalize(GREETING), normalize(lastSpokenText)];
@@ -182,13 +174,11 @@
     return false;
   }
 
-  // ---- speaking (mic is ALWAYS off first) ----------------------------------
   function cleanForSpeech(text) {
     return (text || "").replace(/https?:\/\/\S+/g, " ")
       .replace(/\s+/g, " ").trim();
   }
   function shortenForSpeech(text) {
-    // Spoken reply stays short; full text + links stay in the transcript.
     var clean = cleanForSpeech(text);
     var sentences = clean.match(/[^.!?]+[.!?]+/g) || [clean];
     var spoken = sentences.slice(0, 3).join(" ").trim();
@@ -196,7 +186,7 @@
     return spoken;
   }
   function speak(text, done) {
-    stopRecognition();                 // pause-before-speak: mic off first
+    stopRecognition();
     if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
     if (!("speechSynthesis" in window)) {
       speaking = false;
@@ -210,6 +200,20 @@
     var utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
     utter.lang = langSel.value === "ur-PK" ? "en-US" : langSel.value;
     utter.rate = 0.95;
+    // Prefer a female voice when the browser offers one.
+    var voices = window.speechSynthesis.getVoices() || [];
+    var femaleNames = ["zira", "aria", "jenny", "samantha", "female",
+                       "google uk english female", "microsoft zira",
+                       "heera", "kalpana", "veena", "priya"];
+    var chosen = null;
+    for (var i = 0; i < voices.length && !chosen; i++) {
+      var n = (voices[i].name || "").toLowerCase();
+      for (var j = 0; j < femaleNames.length; j++) {
+        if (n.indexOf(femaleNames[j]) !== -1) { chosen = voices[i]; break; }
+      }
+    }
+    if (chosen) { utter.voice = chosen; }
+    utter.pitch = 1.1;
     var finished = false;
     function finish() {
       if (finished) { return; }
@@ -223,13 +227,11 @@
     utter.onend = finish;
     utter.onerror = finish;
     window.speechSynthesis.speak(utter);
-    // Safety net: some browsers never fire onend for long text.
     setTimeout(function () {
       if (speaking && !window.speechSynthesis.speaking) { finish(); }
     }, Math.max(4000, cleanForSpeech(text).length * 110));
   }
 
-  // ---- listening ------------------------------------------------------------
   function canListen() {
     return inCall && !muted && !speaking && !thinking && !questionInFlight &&
            recognition && !recognitionActive && Date.now() >= resumeAfter;
@@ -237,7 +239,7 @@
   function startListening() {
     if (!canListen()) { return; }
     recognition.lang = langSel.value;
-    try { recognition.start(); } catch (e) { /* already started */ }
+    try { recognition.start(); } catch (e) {}
   }
   function scheduleListening(delay) {
     if (resumeTimer) { clearTimeout(resumeTimer); }
@@ -296,7 +298,7 @@
       setStatus("Listening... speak now", "listening");
     };
     recognition.onresult = function (event) {
-      if (speaking || thinking || questionInFlight) { return; }  // own voice
+      if (speaking || thinking || questionInFlight) { return; }
       var interim = "", finalText = "", confidence = null;
       for (var i = event.resultIndex; i < event.results.length; i++) {
         var alt = event.results[i][0];
@@ -313,15 +315,17 @@
       if (!heard) { return; }
       setYouSaid(heard);
       heardNothingCount = 0;
-      // Echo guard: never answer the assistant's own greeting/answer.
       if (Date.now() - lastSpokenAt < ECHO_WINDOW_MS && isEchoOfAssistant(heard)) {
         scheduleListening(RESUME_DELAY_MS);
         return;
       }
       if (isNoise(heard)) { scheduleListening(400); return; }
-      // Chrome sometimes reports confidence 0 = unknown; only a real
-      // low score means "unclear", then ask him to repeat (no guessing).
-      if (confidence !== null && confidence > 0 && confidence < 0.45) {
+      var heardWords = normalize(heard).split(" ").filter(Boolean);
+      var hasKeyword = KEYWORDS.some(function (k) {
+        return normalize(heard).indexOf(k) !== -1;
+      });
+      if (heardWords.length < 2 && !hasKeyword &&
+          confidence !== null && confidence > 0 && confidence < 0.25) {
         askAgain();
         return;
       }
@@ -343,7 +347,6 @@
         }
         scheduleListening(600);
       } else if (event.error === "aborted") {
-        /* we stopped it ourselves (pause-before-speak) */
       } else {
         setStatus("Voice error (" + event.error + "). Press Tap to speak to try again.", "listening");
         scheduleListening(1000);
@@ -352,7 +355,6 @@
     recognition.onend = function () {
       recognitionActive = false;
       pttLabel.textContent = "Tap to speak";
-      // Resume ONLY when truly idle: never while thinking/speaking.
       if (inCall && !muted && !speaking && !thinking && !questionInFlight) {
         scheduleListening(Math.max(350, resumeAfter - Date.now()));
       }
@@ -386,9 +388,8 @@
     muteBtn.disabled = false;
     pttBtn.disabled = false;
     muteLabel.textContent = "Mute";
-    window.oaInCall = true;   // silence notification voice during the call
+    window.oaInCall = true;
     setStatus("Connecting...", "thinking");
-    // One short greeting, spoken once. Examples are never spoken.
     greetingSpoken = true;
     addTurn("assistant", GREETING);
     speak(GREETING);
@@ -425,8 +426,6 @@
       scheduleListening(250);
     }
   });
-  // Push-to-talk fallback: tap interrupts the assistant and listens at once;
-  // tap again while listening stops the microphone.
   pttBtn.addEventListener("click", function () {
     if (!inCall) { return; }
     if (recognitionActive) {
