@@ -1,9 +1,11 @@
+import hmac
 import io
 import json
 import os
 import zipfile
 from collections import OrderedDict
 
+from django.conf import settings
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.contrib.auth import login
@@ -613,6 +615,27 @@ def mobile_notifications(request):
         "pending_count": notes.filter(telegram_sent_at__isnull=True).count(),
         "sent_count": notes.filter(telegram_sent_at__isnull=False).count(),
     })
+
+
+def auto_notify(request):
+    """Automatic mobile alerts, called by a free external cron service.
+
+    Protected by AUTO_NOTIFY_SECRET so only the owner's cron job can
+    trigger it. Generates new/deadline notifications for every user
+    and sends the pending ones to Telegram.
+    """
+    secret = getattr(settings, "AUTO_NOTIFY_SECRET", "")
+    given = request.headers.get("X-Auto-Notify-Secret", "") or request.GET.get("key", "")
+    if not secret or not hmac.compare_digest(given, secret):
+        return JsonResponse({"ok": False, "error": "forbidden"}, status=403)
+    from django.contrib.auth import get_user_model
+    for user in get_user_model().objects.all():
+        generate_notifications(user)
+    try:
+        result = send_pending_notifications()
+    except TelegramNotConfigured:
+        return JsonResponse({"ok": False, "error": "telegram not configured"}, status=503)
+    return JsonResponse({"ok": True, **result})
 
 
 # ---------------------------------------------------------------- FINAL
